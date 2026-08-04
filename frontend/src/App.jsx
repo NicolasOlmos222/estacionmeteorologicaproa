@@ -9,6 +9,7 @@ import BotonTest from './components/botonTest';
 import Presentacion from './components/Presentacion';
 import GuiaDidactica from './components/GuiaDidactica';
 import Luz from './components/luz';
+import GraficoClima from './components/GraficoClima';
 import './App.css'; 
 
 function App() {
@@ -78,6 +79,7 @@ function App() {
                                 <Lluvia lluviaBool={lluviaBool} lluviaMm={lluviaMm}/>
                                 <Luz luz={luz}/>
                             </div>
+                            <GraficoClima />
                         </div>
                         <Historial/>
                     </>

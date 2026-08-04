@@ -58,11 +58,6 @@ body {
   transition: transform 0.2s, border-color 0.2s;
 }
 
-.sensor-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--color-accento);
-}
-
 /* --- CONTENEDOR DEL PANEL DE CONTROL --- */
 .panel-control {
   display: flex;

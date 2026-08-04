@@ -68,23 +68,26 @@ app.get('/api/clima/historial', async (req, res) => {
     }
 });
 
-// 2b. Exportar historial de clima de un mes específico a Excel (.xlsx)
 app.get('/api/clima/exportar', async (req, res) => {
-    const { mes } = req.query;
-    // ... [Validaciones de mes idénticas] ...
+    const { mes } = req.query; // Espera formato YYYY-MM
+    if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
+        return res.status(400).json({ error: "Parámetro 'mes' inválido o faltante. Formato esperado: YYYY-MM." });
+    }
+
+    const [anio, mesNum] = mes.split('-');
 
     try {
         const [rows] = await pool.query(`
-            SELECT id, temperatura, humedad, sensacion, lluvia, lluvia_mm, velocidad_viento, fecha 
+            SELECT id, temperatura, humedad, sensacion, lluvia, lluvia_mm, velocidad_viento, luz, fecha 
             FROM clima 
             WHERE YEAR(fecha) = ? AND MONTH(fecha) = ?
             ORDER BY fecha ASC;
-        `, [anio, mesNum]);
+        `, [parseInt(anio), parseInt(mesNum)]);
 
-        if (rows.length === 0) return res.status(404).json({ error: "No hay registros." });
+        if (rows.length === 0) return res.status(404).json({ error: "No hay registros para el mes especificado." });
 
         const datosFormateados = rows.map(row => {
-            // ... [Formateo de fecha idéntico] ...
+            const fechaFormateada = row.fecha ? new Date(row.fecha).toLocaleString('es-AR') : '';
             return {
                 "Fecha y Hora": fechaFormateada,
                 "Temperatura (C)": row.temperatura,
@@ -92,14 +95,15 @@ app.get('/api/clima/exportar', async (req, res) => {
                 "Sensación Térmica (C)": row.sensacion,
                 "Lluvia (Sí/No)": row.lluvia ? "Sí" : "No",
                 "Nivel de Agua (cc)": row.lluvia_mm,
-                "Velocidad del Viento (m/s)": row.velocidad_viento || 0
+                "Velocidad del Viento (m/s)": row.velocidad_viento || 0,
+                "Luz (Lux)": row.luz || 0
             };
         });
 
         const worksheet = XLSX.utils.json_to_sheet(datosFormateados);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, "Historial Clima");
-        worksheet['!cols'] = [{ wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 22 }, { wch: 15 }, { wch: 20 }, { wch: 28 }];
+        worksheet['!cols'] = [{ wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 22 }, { wch: 15 }, { wch: 20 }, { wch: 28 }, { wch: 15 }];
 
         const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
         res.setHeader('Content-Disposition', `attachment; filename=historial_clima_${mes}.xlsx`);
@@ -245,6 +249,13 @@ app.post('/api/clima/procesar-dia', async (req, res) => {
     }
 });
 
+function calcularLuxes(adc) {
+    if (adc <= 0) return 0;
+    if (adc >= 1023) return 10000;
+    const lux = (50 * adc) / (1023 - adc);
+    return Math.round(Math.min(10000, lux));
+}
+
 function parsearDatosArduino(dataString) {
     // Expresión regular actualizada: Captura el valor numérico después de la "-Z" de forma obligatoria o condicional
     const regex = /H([\d.]+)-T([\d.]+)-I([\d.]+)-L([01])-A([\d.]+)(?:-D[\d.]+)?-V([\d.]+)-Z([\d.]+)/;
@@ -258,7 +269,7 @@ function parsearDatosArduino(dataString) {
             lluviaBool: parseInt(coincidencia[4]),     
             nivelAgua: parseFloat(coincidencia[5]),     
             velocidadViento: parseFloat(coincidencia[6]),
-            luz: parseFloat(coincidencia[7])
+            luz: calcularLuxes(parseFloat(coincidencia[7]))
         };
     } else {
         throw new Error(`Formato no válido o incompleto: "${dataString}"`);
