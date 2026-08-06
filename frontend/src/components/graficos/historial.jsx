@@ -1,199 +1,222 @@
 import { useState, useEffect } from 'react';
+import './historial.css';
 
 function Historial() {
     const [semanas, setSemanas] = useState([]);
-    const [pagina, setPagina] = useState(0);
-    const [cargando, setCargando] = useState(false);
+    const [semanaIndex, setSemanaIndex] = useState(0);
+    const [paginaBackend, setPaginaBackend] = useState(0);
+    const [cargando, setCargando] = useState(true);
     const [hasMore, setHasMore] = useState(true);
-    const [semanasExpandidas, setSemanasExpandidas] = useState({});
 
-    // Cargar bloques de 4 semanas
-    const cargarSemanas = () => {
-        if (cargando || !hasMore) return;
+    // Estados para exportación a Excel
+    const [mesExportar, setMesExportar] = useState(() => {
+        const hoy = new Date();
+        const anio = hoy.getFullYear();
+        const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+        return `${anio}-${mes}`;
+    });
+    const [exportando, setExportando] = useState(false);
+    const [mensajeError, setMensajeError] = useState('');
+
+    // Cargar bloque inicial de semanas
+    useEffect(() => {
+        let isMounted = true;
         setCargando(true);
 
-        fetch(`http://localhost:3000/api/clima/historial-semanas?page=${pagina}`)
+        fetch(`http://localhost:3000/api/clima/historial-semanas?page=0`)
             .then(res => res.json())
             .then(data => {
+                if (!isMounted) return;
                 if (data.length < 4) {
                     setHasMore(false);
                 }
-                if (data.length > 0) {
-                    setSemanas([...semanas, ...data]);
-                    setPagina(pagina + 1);
-                }
+                setSemanas(data);
+                setSemanaIndex(0);
+                setPaginaBackend(0);
                 setCargando(false);
             })
             .catch(err => {
-                console.error("Error al cargar semanas:", err);
+                if (!isMounted) return;
+                console.error("Error al cargar historial por semanas:", err);
                 setCargando(false);
             });
-    };
 
-    const restablecerVistaInicial = () => {
-        setSemanas([]);
-        setPagina(0);
-        setHasMore(true);
-        setSemanasExpandidas({});
-    };
-
-    useEffect(() => {
-        cargarSemanas();
+        return () => {
+            isMounted = false;
+        };
     }, []);
 
-    const toggleSemana = (id) => {
-        setSemanasExpandidas(prev => ({
-            ...prev,
-            [id]: !prev[id]
-        }));
+    // Cargar más semanas del backend si es necesario
+    const cargarMasSemanasDelBackend = async (siguientePagina) => {
+        setCargando(true);
+        try {
+            const res = await fetch(`http://localhost:3000/api/clima/historial-semanas?page=${siguientePagina}`);
+            const data = await res.json();
+            if (data.length < 4) {
+                setHasMore(false);
+            }
+            if (data.length > 0) {
+                setSemanas(prev => [...prev, ...data]);
+                setPaginaBackend(siguientePagina);
+                setSemanaIndex(prev => prev + 1);
+            }
+        } catch (err) {
+            console.error("Error al cargar más semanas:", err);
+        } finally {
+            setCargando(false);
+        }
     };
 
+    // Navegar a la semana anterior (más antigua)
+    const irAAnterior = () => {
+        const siguienteIndex = semanaIndex + 1;
+        if (siguienteIndex < semanas.length) {
+            setSemanaIndex(siguienteIndex);
+        } else if (hasMore) {
+            cargarMasSemanasDelBackend(paginaBackend + 1);
+        }
+    };
+
+    // Navegar a la semana siguiente (más reciente)
+    const irASiguiente = () => {
+        if (semanaIndex > 0) {
+            setSemanaIndex(semanaIndex - 1);
+        }
+    };
+
+    // Función para descargar reporte mensual en Excel
+    const descargarExcel = async () => {
+        setExportando(true);
+        setMensajeError('');
+        try {
+            const respuesta = await fetch(`http://localhost:3000/api/clima/exportar?mes=${mesExportar}`);
+            if (!respuesta.ok) {
+                const data = await respuesta.json();
+                throw new Error(data.error || 'Error al descargar el archivo.');
+            }
+
+            const blob = await respuesta.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `historial_clima_${mesExportar}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Error al exportar Excel:", error);
+            setMensajeError(error.message);
+        } finally {
+            setExportando(false);
+        }
+    };
+
+    const semanaActual = semanas[semanaIndex];
+
     return (
-        <div style={{
-            marginTop: '30px',
-            fontFamily: 'system-ui, -apple-system, sans-serif',
-            backgroundColor: '#121212',
-            color: '#ffffff',
-            padding: '20px',
-            borderRadius: '12px'
-        }}>
-            <h2 style={{ color: '#ffffff', borderBottom: '2px solid #333333', paddingBottom: '10px' }}>
+        <div className="historial-container">
+            <h2 className="historial-header-title">
                 Historial de Clima por Semanas
             </h2>
 
-            {pagina > 1 && (
-                <button 
-                    onClick={restablecerVistaInicial}
-                    style={{
-                        padding: '10px 18px',
-                        backgroundColor: '#ff5252',
-                        color: '#000000',
-                        border: '2px solid #ffffff',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontWeight: 'bold',
-                        marginBottom: '20px'
-                    }}
-                >
-                    Cerrar / Restablecer
-                </button>
-            )}
-
-            {semanas.length === 0 && !cargando ? (
-                <p style={{ color: '#b0bec5' }}>No hay registros semanales consolidados todavía.</p>
-            ) : (
-                semanas.map((semana, index) => {
-                    const esUltimaSemana = index === 0;
-                    const estaExpandida = semanasExpandidas[semana.id] ?? esUltimaSemana;
-
-                    return (
-                        <div key={semana.id} style={{
-                            border: esUltimaSemana ? '2px solid #ffd600' : '1px solid #333333',
-                            borderRadius: '8px',
-                            marginBottom: '20px',
-                            padding: '15px',
-                            backgroundColor: esUltimaSemana ? '#1e1e24' : '#181818',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
-                        }}>
-                            <div style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                cursor: 'pointer'
-                            }} onClick={() => toggleSemana(semana.id)}>
-                                <h4 style={{ margin: 0, color: esUltimaSemana ? '#ffd600' : '#ffffff', fontSize: '1.1rem' }}>
-                                    {esUltimaSemana ? 'Última Semana Reciente: ' : `Semana Anterior (ID: ${semana.id}): `} 
-                                    <span style={{ fontWeight: 'normal', color: '#e0e0e0' }}>
-                                        {new Date(semana.fecha_inicio).toLocaleDateString()} al {new Date(semana.fecha_fin).toLocaleDateString()}
-                                    </span>
-                                </h4>
-                                <button style={{
-                                    padding: '6px 14px',
-                                    backgroundColor: 'transparent',
-                                    color: esUltimaSemana ? '#ffd600' : '#00e676',
-                                    border: `2px solid ${esUltimaSemana ? '#ffd600' : '#00e676'}`,
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                    fontWeight: 'bold'
-                                }}>
-                                    {estaExpandida ? 'Colapsar' : 'Expandir'}
-                                </button>
-                            </div>
-
-                            {estaExpandida && (
-                                <div style={{ marginTop: '15px', overflowX: 'auto' }}>
-                                    <table cellPadding="10" style={{
-                                        width: '100%',
-                                        borderCollapse: 'collapse',
-                                        textAlign: 'center',
-                                        fontSize: '14px',
-                                        backgroundColor: '#121212',
-                                        border: '1px solid #333333'
-                                    }}>
-                                        <thead>
-                                            <tr style={{ backgroundColor: '#262626', color: '#ffffff', borderBottom: '2px solid #444444' }}>
-                                                <th style={{ border: '1px solid #333333' }}>Fecha</th>
-                                                <th style={{ border: '1px solid #333333' }}>Temp Máx</th>
-                                                <th style={{ border: '1px solid #333333' }}>Temp Mín</th>
-                                                <th style={{ border: '1px solid #333333' }}>Sensación Máx</th>
-                                                <th style={{ border: '1px solid #333333' }}>Sensación Mín</th>
-                                                <th style={{ border: '1px solid #333333' }}>Humedad Promedio</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {semana.dias.map((dia) => (
-                                                <tr key={dia.id} style={{ borderBottom: '1px solid #2a2a2a' }}>
-                                                    <td style={{ border: '1px solid #333333', color: '#ffffff' }}>
-                                                        {new Date(dia.fecha).toLocaleDateString()}
-                                                    </td>
-                                                    <td style={{ border: '1px solid #333333', color: '#ff5252', fontWeight: 'bold' }}>
-                                                        {dia.temperatura_max}°C
-                                                    </td>
-                                                    <td style={{ border: '1px solid #333333', color: '#40c4ff', fontWeight: 'bold' }}>
-                                                        {dia.temperatura_min}°C
-                                                    </td>
-                                                    <td style={{ border: '1px solid #333333', color: '#ff8a80' }}>
-                                                        {dia.sensacion_max}°C
-                                                    </td>
-                                                    <td style={{ border: '1px solid #333333', color: '#80d8ff' }}>
-                                                        {dia.sensacion_min}°C
-                                                    </td>
-                                                    <td style={{ border: '1px solid #333333', color: '#b9f6ca', fontWeight: 'bold' }}>
-                                                        {Number(dia.humedad_prom).toFixed(1)}%
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-                        </div>
-                    );
-                })
-            )}
-
-            <div style={{ textAlign: 'center', marginTop: '25px', marginBottom: '40px' }}>
-                {cargando && <p style={{ color: '#ffd600', fontWeight: 'bold' }}>Cargando más semanas...</p>}
-                
-                {!cargando && hasMore && (
-                    <button onClick={cargarSemanas} style={{
-                        padding: '12px 24px',
-                        fontSize: '16px',
-                        backgroundColor: '#00e676',
-                        color: '#000000',
-                        border: 'none',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontWeight: 'bold'
-                    }}>
-                        Cargar más
+            {/* Tarjeta de Exportación a Excel */}
+            <div className="export-card">
+                <h3 className="export-card-title">Descargar Reporte Mensual</h3>
+                <p className="export-card-desc">
+                    Seleccione un mes para exportar el historial de lecturas climáticas a un archivo Excel.
+                </p>
+                <div className="export-form">
+                    <input
+                        type="month"
+                        value={mesExportar}
+                        onChange={(e) => setMesExportar(e.target.value)}
+                        className="export-input"
+                    />
+                    <button
+                        onClick={descargarExcel}
+                        disabled={exportando}
+                        className="export-button"
+                    >
+                        {exportando ? 'Generando archivo...' : 'Descargar Excel'}
                     </button>
-                )}
-
-                {!hasMore && semanas.length > 0 && (
-                    <p style={{ color: '#808080', fontStyle: 'italic' }}>Fin del historial. No hay más semanas registradas.</p>
+                </div>
+                {mensajeError && (
+                    <p className="export-error">{mensajeError}</p>
                 )}
             </div>
+
+            {/* Contenedor de la Semana Unica Actual */}
+            {cargando && semanas.length === 0 ? (
+                <div className="historial-loading">Cargando registros climáticos...</div>
+            ) : !semanaActual ? (
+                <div className="historial-empty">No hay registros semanales consolidados.</div>
+            ) : (
+                <div className="semana-vista-unica">
+                    <div className="semana-header-info">
+                        <h3 className="semana-titulo-actual">
+                            {semanaIndex === 0 ? 'Última Semana Reciente' : `Semana Anterior (ID: ${semanaActual.id})`}
+                        </h3>
+                        <span className="semana-fechas-rango">
+                            {new Date(semanaActual.fecha_inicio).toLocaleDateString()} al {new Date(semanaActual.fecha_fin).toLocaleDateString()}
+                        </span>
+                    </div>
+
+                    {/* Rejilla de 7 Columnas Verticales de Días (Boceto del Usuario) */}
+                    <div className="semana-dias-grid">
+                        {semanaActual.dias.map((dia, idx) => (
+                            <div key={dia.id || idx} className="dia-card-columna">
+                                <div className="dia-card-header">
+                                    <span className="dia-etiqueta">Día {idx + 1}</span>
+                                    <span className="dia-fecha">{new Date(dia.fecha).toLocaleDateString()}</span>
+                                </div>
+
+                                <div className="dia-metricas">
+                                    <div className="metrica-bloque">
+                                        <span className="metrica-label">Temp Máx</span>
+                                        <span className="metrica-val val-temp-max">{dia.temperatura_max}°C</span>
+                                    </div>
+                                    <div className="metrica-bloque">
+                                        <span className="metrica-label">Temp Mín</span>
+                                        <span className="metrica-val val-temp-min">{dia.temperatura_min}°C</span>
+                                    </div>
+                                    <div className="metrica-bloque">
+                                        <span className="metrica-label">Sens Máx</span>
+                                        <span className="metrica-val val-sens-max">{dia.sensacion_max}°C</span>
+                                    </div>
+                                    <div className="metrica-bloque">
+                                        <span className="metrica-label">Sens Mín</span>
+                                        <span className="metrica-val val-sens-min">{dia.sensacion_min}°C</span>
+                                    </div>
+                                    <div className="metrica-bloque">
+                                        <span className="metrica-label">Humedad Prom</span>
+                                        <span className="metrica-val val-humedad">{Number(dia.humedad_prom).toFixed(1)}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Botonera Inferior (Anterior e Izquierda / Siguiente a la Derecha segun Boceto) */}
+                    <div className="historial-bottom-nav">
+                        <button
+                            onClick={irAAnterior}
+                            disabled={!hasMore && semanaIndex >= semanas.length - 1}
+                            className="historial-btn-nav btn-anterior"
+                        >
+                            Anterior
+                        </button>
+
+                        <button
+                            onClick={irASiguiente}
+                            disabled={semanaIndex === 0}
+                            className="historial-btn-nav btn-siguiente"
+                        >
+                            Siguiente
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

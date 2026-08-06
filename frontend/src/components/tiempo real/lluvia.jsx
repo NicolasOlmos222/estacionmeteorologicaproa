@@ -1,10 +1,16 @@
-function Lluvia({lluviaBool, lluviaMm}) {
-
-    return(
+function Lluvia({ lluviaBool, lluviaMm }) {
+    return (
         <div className="sensor-card">
-            <h1>Lluvia: {lluviaBool ? 'Lloviendo' : 'No llueve'}</h1>
-            <h1>{lluviaMm} mm</h1>
+            <span className="sensor-title">Precipitación</span>
+            <div className="sensor-value-group">
+                <span className="sensor-value">{lluviaMm ?? 0}</span>
+                <span className="sensor-unit">mm</span>
+            </div>
+            <span className={`sensor-status-badge ${lluviaBool ? 'active' : ''}`}>
+                {lluviaBool ? 'Lluvia Detectada' : 'Sin Lluvia'}
+            </span>
         </div>
-    )
+    );
 }
+
 export default Lluvia;

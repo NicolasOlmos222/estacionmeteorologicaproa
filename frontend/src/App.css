@@ -1,166 +1,295 @@
-/* --- CONFIGURACIÓN GENERAL --- */
-:root {
-  --bg-principal: #121214;
-  --bg-tarjeta: #202024;
-  --borde: #29292e;
-  --texto-principal: #e1e1e6;
-  --texto-secundario: #7c7c8a;
-  --color-accento: #00b37e;
-}
-
-body {
-  background-color: var(--bg-principal);
-  color: var(--texto-principal);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  margin: 0;
-  padding: 0;
-}
-
-/* --- CONTENEDOR PRINCIPAL --- */
+/* --- ESTRUCTURA GENERAL DE LA APLICACIÓN --- */
 .app-container {
-  max-width: 1000px;
+  max-width: 1100px;
   margin: 0 auto;
-  padding: 40px 20px;
+  padding: 40px 24px;
+}
+
+/* --- CABECERA PRINCIPAL --- */
+.header-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 36px;
+  text-align: center;
 }
 
 .titulo-principal {
-  text-align: center;
-  color: var(--texto-principal);
-  font-size: 2.2rem;
-  margin-bottom: 30px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #ffffff 0%, var(--text-secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 10px;
 }
 
-/* --- ESTRUCTURA DE LAYOUT --- */
+.live-badge-container {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid var(--border-accent);
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent-emerald);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--accent-emerald);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--accent-emerald);
+  animation: pulseGlow 2s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+    box-shadow: 0 0 14px var(--accent-emerald);
+  }
+  100% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+}
+
+/* --- PESTAÑAS / TABS --- */
+.tabs-container {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 36px;
+  background-color: var(--bg-card);
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  max-width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.tab-button {
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  padding: 10px 22px;
+  border-radius: var(--radius-md);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.tab-button:hover {
+  color: var(--text-primary);
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.tab-button.active {
+  background-color: var(--bg-card-hover);
+  color: var(--accent-cyan);
+  border: 1px solid var(--border-highlight);
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- LAYOUT DE TARJETAS & GRID --- */
 .main-layout {
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: 32px;
   margin-bottom: 40px;
 }
 
-/* --- GRID DE SENSORES --- */
 .sensores-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 20px;
 }
 
-/* --- ESTILOS COMPARTIDOS PARA TARJETAS (Hijos de la Grid) --- */
-/* Aplica esto dentro de tus componentes (Temperatura, Humedad, etc.) si quieres homogeneidad */
+/* --- TARJETA DE SENSOR --- */
 .sensor-card {
-  background-color: var(--bg-tarjeta);
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  padding: 24px;
-  text-align: center;
-  transition: transform 0.2s, border-color 0.2s;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-md);
+  transition: transform var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
+  position: relative;
+  overflow: hidden;
 }
 
-.sensor-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--color-accento);
+
+
+.sensor-card:hover::before {
+  opacity: 1;
 }
 
-/* --- CONTENEDOR DEL PANEL DE CONTROL --- */
+.sensor-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.sensor-value-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.sensor-value {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.sensor-unit {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.sensor-status-badge {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
+.sensor-status-badge.active {
+  background: rgba(6, 182, 212, 0.12);
+  color: var(--accent-cyan);
+  border-color: rgba(6, 182, 212, 0.3);
+}
+
+/* --- PANEL DE CONTROL --- */
 .panel-control {
   display: flex;
   gap: 20px;
-  flex-wrap: wrap; /* Se adapta a pantallas de celulares */
+  flex-wrap: wrap;
   width: 100%;
 }
 
-/* --- GRUPOS DE CONTROL (TARJETAS) --- */
 .control-group {
   flex: 1;
   min-width: 280px;
-  background-color: var(--bg-tarjeta);
-  border: 1px solid var(--borde);
-  border-radius: 12px;
-  padding: 20px;
-  box-sizing: border-box;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  box-shadow: var(--shadow-md);
 }
 
 .control-group h2 {
-  font-size: 1.2rem;
-  margin-top: 0;
-  margin-bottom: 15px;
-  color: var(--texto-principal);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
 }
 
-/* --- CONTENEDOR DE BOTONES --- */
 .botones-flex {
   display: flex;
   gap: 12px;
 }
 
-/* --- ESTILO BASE DE LOS BOTONES --- */
 .btn-control {
   flex: 1;
-  padding: 12px 16px;
-  font-size: 0.95rem;
-  font-weight: 600;
+  padding: 12px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  transition: all var(--transition-fast);
   color: #ffffff;
   text-align: center;
 }
 
 .btn-control:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
-/* --- VARIANTES DE COLOR PARA CADA ACCIÓN --- */
-
-/* Relé Encendido (Verde brillante) */
 .btn-on {
-  background-color: #00b37e;
-}
-.btn-on:hover {
-  background-color: #00875f;
-  box-shadow: 0 0 12px rgba(0, 179, 126, 0.3);
+  background-color: var(--accent-emerald);
+  color: #042f2e;
 }
 
-/* Relé Apagado / Modo Real (Gris oscuro/neutro) */
-.btn-off {
-  background-color: #29292e;
-  border: 1px solid #323238;
+.btn-on:hover {
+  background-color: #34d399;
+  box-shadow: 0 0 16px var(--accent-emerald-glow);
 }
+
+.btn-off {
+  background-color: var(--bg-input);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
+}
+
 .btn-off:hover {
-  background-color: #323238;
+  background-color: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--border-highlight);
+}
+
+.btn-test-on {
+  background-color: var(--accent-blue);
   color: #ffffff;
 }
 
-/* Activar Test (Azul/Cian tecnológico) */
-.btn-test-on {
-  background-color: #00b37e; /* O puedes usar #0073e6 si prefieres azul */
-}
 .btn-test-on:hover {
-  background-color: #00875f;
-  box-shadow: 0 0 12px rgba(0, 179, 126, 0.3);
+  background-color: #60a5fa;
+  box-shadow: 0 0 16px rgba(59, 130, 246, 0.3);
 }
 
-/* Desactivar Test (Rojo / Alerta suave) */
 .btn-test-off {
-  background-color: #f75a68;
-}
-.btn-test-off:hover {
-  background-color: #c74754;
-  box-shadow: 0 0 12px rgba(247, 90, 104, 0.3);
+  background-color: var(--accent-rose);
+  color: #ffffff;
 }
 
-/* --- SINCRONIZACIÓN DE ESTILO SIMPLE PARA VIENTO --- */
-.viento-simple h2 {
-  font-size: 2rem; /* El mismo tamaño que Temperatura y Sensación Térmica */
-  font-weight: 600;
-  color: var(--texto-principal);
-  margin: 0;
-  line-height: 1.2;
+.btn-test-off:hover {
+  background-color: #fb7185;
+  box-shadow: 0 0 16px var(--accent-rose-glow);
+}
+
+@media (max-width: 640px) {
+  .tabs-container {
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .tab-button {
+    width: 100%;
+    text-align: center;
+  }
+
+  .titulo-principal {
+    font-size: 1.8rem;
+  }
 }

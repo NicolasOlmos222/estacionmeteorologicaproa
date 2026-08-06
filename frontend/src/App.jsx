@@ -1,18 +1,15 @@
-import { useState, useEffect, Component } from 'react';
+import { useState, useEffect } from 'react';
 import Temperatura from './components/tiempo real/temperatura';
 import Humedad from './components/tiempo real/humedad';
 import IndiceDeCalor from './components/tiempo real/sensacion';
 import Historial from './components/graficos/historial';
 import Lluvia from './components/tiempo real/lluvia';
 import Viento from './components/tiempo real/viento';
+import Luz from './components/tiempo real/luz';
 import BotonTest from './components/botonTest'; 
 import Presentacion from './components/paginas/Presentacion';
 import GuiaDidactica from './components/paginas/GuiaDidactica';
 import './App.css'; 
-import CanvasJSReact from '@canvasjs/react-charts';
-
-var CanvasJS = CanvasJSReact.CanvasJS;
-var CanvasJSChart = CanvasJSReact.CanvasJSChart;art;
 
 function App() {
     const [temperatura, setTemperatura] = useState(0);
@@ -38,6 +35,7 @@ function App() {
             console.error("Error al conectar con el servidor:", error);
         }
     };
+
     useEffect(() => {
         const obtenerDatos = () => {
             fetch('http://localhost:3000/api/clima')
@@ -89,7 +87,13 @@ function App() {
 
     return (
         <div className="app-container">
-            <h1 className="titulo-principal">Estación Meteorológica</h1>
+            <header className="header-container">
+                <h1 className="titulo-principal">Estación Meteorológica</h1>
+                <div className="live-badge-container">
+                    <span className="pulse-dot"></span>
+                    Estación Activa
+                </div>
+            </header>
             
             <div className="tabs-container">
                 <button 

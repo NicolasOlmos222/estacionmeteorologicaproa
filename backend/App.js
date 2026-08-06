@@ -3,7 +3,7 @@ const cors = require('cors');
 const mysql = require('mysql2/promise');
 const { SerialPort } = require('serialport');
 const { ReadlineParser } = require('@serialport/parser-readline');
-const XLSX = require('xlsx')
+const XLSX = require('xlsx');
 
 const app = express();
 app.use(express.json());
@@ -17,7 +17,7 @@ const pool = mysql.createPool({
     host: process.env.DB_HOST || '127.0.0.1',
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'EMEP_TEC',
+    database: process.env.DB_NAME || 'emep_tec',
     waitForConnections: true,
     connectionLimit: 100,
     queueLimit: 0
@@ -34,6 +34,7 @@ let ultimosDatosClima = {
 };
 
 const hojaDeCalculo = XLSX.utils
+
 // Expresión regular corregida para capturar el formato exacto del Arduino (Incluido -V)
 function parsearDatosArduino(dataString) {
     // Ejemplo esperado: H45.0-T24.0-I25.2-L0-A150-D180.0-V12.5
@@ -48,7 +49,8 @@ function parsearDatosArduino(dataString) {
             lluviaBool: parseInt(coincidencia[4]),     // 0 o 1
             nivelAgua: parseFloat(coincidencia[5]),     // Valor analógico del agua
             direccionViento: parseFloat(coincidencia[6]), // Grados MPU6050
-            velocidadViento: parseFloat(coincidencia[7]) // Velocidad del anemómetro
+            velocidadViento: parseFloat(coincidencia[7]), // Velocidad del anemómetro
+            luz: parseFloat(coincidencia[7])
         };
     } else {
         throw new Error(`Formato no válido o incompleto: "${dataString}"`);
@@ -93,7 +95,12 @@ app.get('/api/clima/historial', async (req, res) => {
 // 2b. Exportar historial de clima de un mes específico a Excel (.xlsx)
 app.get('/api/clima/exportar', async (req, res) => {
     const { mes } = req.query;
-    // ... [Validaciones de mes idénticas] ...
+
+    if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
+        return res.status(400).json({ error: "Formato de mes no válido. Use YYYY-MM" });
+    }
+
+    const [anio, mesNum] = mes.split('-');
 
     try {
         const [rows] = await pool.query(`
@@ -103,17 +110,21 @@ app.get('/api/clima/exportar', async (req, res) => {
             ORDER BY fecha ASC;
         `, [anio, mesNum]);
 
-        if (rows.length === 0) return res.status(404).json({ error: "No hay registros." });
+        if (rows.length === 0) return res.status(404).json({ error: "No hay registros para el mes seleccionado." });
 
         const datosFormateados = rows.map(row => {
-            // ... [Formateo de fecha idéntico] ...
+            const fechaObj = new Date(row.fecha);
+            const fechaFormateada = isNaN(fechaObj.getTime()) 
+                ? String(row.fecha) 
+                : fechaObj.toLocaleString('es-AR');
+
             return {
                 "Fecha y Hora": fechaFormateada,
                 "Temperatura (C)": row.temperatura,
                 "Humedad (%)": row.humedad,
                 "Sensación Térmica (C)": row.sensacion,
                 "Lluvia (Sí/No)": row.lluvia ? "Sí" : "No",
-                "Nivel de Agua (cc)": row.lluvia_mm,
+                "Nivel de Agua (mm)": row.lluvia_mm,
                 "Velocidad del Viento (m/s)": row.velocidad_viento || 0
             };
         });
@@ -128,6 +139,7 @@ app.get('/api/clima/exportar', async (req, res) => {
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         res.send(buffer);
     } catch (err) {
+        console.error("Error al exportar a Excel:", err);
         res.status(500).json({ error: err.message });
     }
 });
