@@ -10,6 +10,7 @@ import BotonTest from './components/botonTest';
 import Presentacion from './components/paginas/Presentacion';
 import GuiaDidactica from './components/paginas/GuiaDidactica';
 import './App.css'; 
+import GraficoClima from './components/graficos/temperaturaGrafico';
 
 function App() {
     const [temperatura, setTemperatura] = useState(0);
@@ -77,6 +78,7 @@ function App() {
                                 <Viento velocidadViento={velocidadViento}/>
                                 <Lluvia lluviaBool={lluviaBool} lluviaMm={lluviaMm}/>
                                 <Luz luz={luz}/>
+                                <GraficoClima/>
                             </div>
                         </div>
                         <Historial/>
